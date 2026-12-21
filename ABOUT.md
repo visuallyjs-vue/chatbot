@@ -1,30 +1,61 @@
-# Chatbot Flow Editor Implementation
+---
+documentationVersion: 1
+visuallyjsVersion: 2
+ready: true
+---
 
-This document describes how the Chatbot Flow Editor is implemented using `@visuallyjs/browser-ui-react` and `@visuallyjs/browser-ui`.
+# Chatbot in Vue
 
-## Components
+Visually design chatbot conversations with drag-and-drop messages, user input, multiple-choice responses, conditional branching, configurable variables and a built-in chat simulator for testing conversation flows.
 
-The application uses the following core components from `@visuallyjs/browser-ui-react`:
+## Architecture
 
-- **`SurfaceProvider`**: Provides the context for the VisuallyJS surface.
-- **`SurfaceComponent`**: The main canvas area where the chatbot flow is rendered.
-- **`ControlsComponent`**: Provides standard zoom and pan controls.
-- **`MiniviewComponent`**: Provides a navigation map of the chatbot flow.
+The surface model owns the conversation diagram. The simulator reads an export of that graph when a session starts. The transcript, pending reply and current node belong to that session. Restart after a diagram edit to test the latest graph.
 
-### Custom Components
-- **`Palette`**: A custom implementation of a palette for chatbot elements (Questions, Answers, Actions, etc.).
-- **`Inspector`**: A custom inspector for editing properties of chatbot nodes and edges.
+[ChatSimulator](src/simulator/ChatSimulator.jsx) uses `useSurface` and shallow refs for `graph`, `messages` and `currentNode`. A post-render watcher scrolls the log after the transcript changes.
 
-## Configuration Options
+## Project structure
 
-The `SurfaceComponent` is configured using several options objects:
+- [App](src/App.jsx) composes the views and binds their inputs.
+- [simulator/ChatSimulator.jsx](src/simulator/ChatSimulator.jsx) — `ChatSimulator` keeps the transcript, current node and exported graph in separate shallow refs.
+- [Global styles](src/index.css) provide the entry point for the layout and theme.
 
-- **`renderOptions`**: Defines how elements are rendered on the surface, including node and edge styles specific to chat flows.
-- **`viewOptions`**: Configures the view behavior, such as zoom levels and interaction settings.
-- **`modelOptions`**: Defines data model constraints and behaviors for the conversation flow.
+## Initialisation
 
-The editor uses specific node types defined in `constants.js` to represent various parts of a chat conversation.
+[main.jsx](src/main.jsx) installs `VisuallyJsPlugin` on the Vue app before mounting `App` on `root` in [index.html](index.html). [Vite](vite.config.js) compiles JSX with the Vue runtime. App receives `/dataset.json` as its URL. Serve the [sample](public/dataset.json) at the site root.
 
-## CSS Integration
-- **VisuallyJS Core**: The core styles are included in `src/index.css` via `@import "@visuallyjs/browser-ui/css/visuallyjs.css";`.
-- **App Styles**: Custom styles for the chatbot editor layout and theme are imported from `chatbot.css`.
+## Data model
+
+The [sample dataset](public/dataset.json) includes these fields on its first node.
+
+```json
+{
+  "id": "start",
+  "type": "start",
+  "left": 123.24698484256508,
+  "top": 72.01883585957249,
+  "label": "Start"
+}
+```
+
+The start record anchors traversal. A message can advance along a node connection. A choice needs both the node id and the selected port id to find the next step.
+
+## Rendering
+
+The chat drawer chooses a free text field or branch buttons according to the node type. `highlightNode` selects the matching canvas vertex.
+
+## User interactions
+
+Open Test Chat and submit a refund request. `handleInputSubmit` passes the reply into `advanceFrom`. [engine.js](src/simulator/engine.js) uses `suggestAiChoice` to suggest Billing. Choosing a branch calls `handleBranchSelect`, which follows the matching port and advances the transcript.
+
+## Custom functionality
+
+[The engine](src/simulator/engine.js) evaluates suggestions locally. Restart clears the transcript and pending input while keeping the diagram.
+
+## Extending the application
+
+Adjust the Billing matching logic in `suggestAiChoice` in [engine.js](src/simulator/engine.js). Try the new phrase and a technical support request in separate sessions. Check the suggested branch and the next message after selecting it.
+
+## Related documentation
+
+See [Building a rich content app](https://visuallyjs.com/docs/apps/building-an-app?lib=vue) for component setup and [Adding interactivity](https://visuallyjs.com/docs/apps/adding-interactivity?lib=vue) for event handling.

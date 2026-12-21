@@ -1,26 +1,35 @@
-import React from 'react'
-
-export default function AiAgentComponent({ctx}) {
-    const { obj, model } = ctx
-
-    function inspectChoice(id) {
-        model.setSelection(obj.getPort(id))
-    }
-
-    return (
-        <div className="vjs-chatbot-ai" data-vjs-target="true">
-            <div className="vjs-delete" onClick={() => model.removeNode(obj)}></div>
-            <div className="vjs-chatbot-ai-header">
-                <span className="vjs-chatbot-ai-icon">✨</span>
-                <span className="vjs-chatbot-ai-title">{obj.data.label || 'AI Prompt / Agent'}</span>
+import { defineComponent } from 'vue';
+const AiAgentComponent = defineComponent({
+  name: "AiAgentComponent",
+  inheritAttrs: false,
+  props: ["ctx"],
+  setup(props) {
+    return () => {
+      const {
+        obj,
+        model
+      } = props.ctx;
+      function inspectChoice(e, id) {
+        e.stopPropagation();
+        model.setSelection(obj.getPort(id));
+      }
+      function deleteNode(e) {
+        e.stopPropagation();
+        model.removeNode(obj);
+      }
+      return <div class="vjs-chatbot-ai" data-vjs-target="true">
+            <div class="vjs-delete" onClick={deleteNode}></div>
+            <div class="vjs-chatbot-ai-header">
+                <span class="vjs-chatbot-ai-icon">✨</span>
+                <span class="vjs-chatbot-ai-title">{obj.data.label || 'AI Prompt / Agent'}</span>
             </div>
-            <div className="vjs-chatbot-ai-body">
-                {obj.data.choices.map(c =>
-                    <div key={c.id} className="vjs-chatbot-choice-option" data-vjs-source="true" data-vjs-port-type="choice" data-vjs-port={c.id} onClick={() => inspectChoice(c.id)}>
+            <div class="vjs-chatbot-ai-body">
+                {(obj.data.choices || []).map(c => <div key={c.id} class="vjs-chatbot-choice-option" data-vjs-source="true" data-vjs-port-type="choice" data-vjs-port={c.id} onClick={e => inspectChoice(e, c.id)}>
                         {c.label}
-                    </div>
-                )}
+                    </div>)}
             </div>
-        </div>
-    )
-}
+        </div>;
+    };
+  }
+});
+export default AiAgentComponent;
